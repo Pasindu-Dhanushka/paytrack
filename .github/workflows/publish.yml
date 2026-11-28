@@ -25,8 +25,8 @@ jobs:
           cache: maven
 
       - name: Run backend tests
-        run: ./mvnw -Dtest=ExpenseServiceTest test
-
+        run: ./mvnw -Dtest=ExpenseServiceTest,SecurityIntegrationTest test
+         
       - name: Build backend JAR
         run: ./mvnw -DskipTests package
 

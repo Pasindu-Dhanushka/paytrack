@@ -20,7 +20,7 @@ jobs:
           cache: maven
 
       - name: Run unit tests
-        run: ./mvnw -Dtest=ExpenseServiceTest test
+        run: ./mvnw -Dtest=ExpenseServiceTest,SecurityIntegrationTest test
 
       - name: Build JAR
         run: ./mvnw -DskipTests package
