@@ -25,7 +25,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/expenses", "/api/expenses/**")
                 .authenticated()
+                .requestMatchers("/actuator/health").permitAll()
                 .anyRequest().authenticated()
+                
             )
             .httpBasic(Customizer.withDefaults());
 
