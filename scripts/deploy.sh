@@ -20,14 +20,22 @@ echo "Pulling latest GHCR images..."
 echo "Deploying containers..."
 "${COMPOSE[@]}" up -d --no-build --force-recreate app frontend
 
-echo "Checking API authentication..."
+echo "Checking application health and security..."
 
 for attempt in {1..30}; do
-    status=$(curl -s -o /dev/null -w '%{http_code}' \
+
+    health=$(curl -s --max-time 5 -o /dev/null \
+        -w '%{http_code}' \
+        http://127.0.0.1:3000/actuator/health || true)
+
+    security=$(curl -s --max-time 5 -o /dev/null \
+        -w '%{http_code}' \
         http://127.0.0.1:3000/api/expenses || true)
 
-    if [[ "$status" == "401" ]]; then
-        echo "Deployment smoke test passed!"
+    echo "Attempt $attempt: Health=$health Security=$security"
+
+    if [[ "$health" == "200" && "$security" == "401" ]]; then
+        echo "Deployment successful!"
         "${COMPOSE[@]}" ps
         exit 0
     fi
@@ -35,6 +43,7 @@ for attempt in {1..30}; do
     sleep 2
 done
 
-echo "Deployment check failed: API did not return 401."
+echo "Deployment verification failed!"
 "${COMPOSE[@]}" ps
+"${COMPOSE[@]}" logs --tail=50 app
 exit 1
