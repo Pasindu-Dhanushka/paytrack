@@ -26,12 +26,55 @@ jobs:
 
       - name: Run backend tests
         run: ./mvnw -Dtest=ExpenseServiceTest,SecurityIntegrationTest test
-         
+
       - name: Build backend JAR
         run: ./mvnw -DskipTests package
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
+
+      - name: Build backend image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          load: true
+          tags: paytrack-backend:scan
+          labels: |
+            org.opencontainers.image.source=https://github.com/Pasindu-Dhanushka/paytrack
+
+      - name: Build frontend image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: false
+          load: true
+          tags: paytrack-frontend:scan
+          labels: |
+            org.opencontainers.image.source=https://github.com/Pasindu-Dhanushka/paytrack
+
+      - name: Scan backend image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: 'paytrack-backend:scan'
+          format: 'table'
+          scanners: 'vuln'
+          severity: 'HIGH,CRITICAL'
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Scan frontend image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: 'paytrack-frontend:scan'
+          format: 'table'
+          scanners: 'vuln'
+          severity: 'HIGH,CRITICAL'
+          ignore-unfixed: true
+          exit-code: '1'
+          skip-setup-trivy: true
 
       - name: Login to GHCR
         uses: docker/login-action@v4
@@ -40,26 +83,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push backend image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: ./Dockerfile
-          push: true
-          tags: |
-            ghcr.io/pasindu-dhanushka/paytrack-backend:latest
-            ghcr.io/pasindu-dhanushka/paytrack-backend:sha-${{ github.sha }}
-          labels: |
-            org.opencontainers.image.source=https://github.com/Pasindu-Dhanushka/paytrack
+      - name: Publish scanned images
+        run: |
+          for service in backend frontend; do
+            IMAGE="ghcr.io/pasindu-dhanushka/paytrack-${service}"
 
-      - name: Build and push frontend image
-        uses: docker/build-push-action@v7
-        with:
-          context: ./frontend
-          file: ./frontend/Dockerfile
-          push: true
-          tags: |
-            ghcr.io/pasindu-dhanushka/paytrack-frontend:latest
-            ghcr.io/pasindu-dhanushka/paytrack-frontend:sha-${{ github.sha }}
-          labels: |
-            org.opencontainers.image.source=https://github.com/Pasindu-Dhanushka/paytrack
+            docker tag "paytrack-${service}:scan" "$IMAGE:latest"
+            docker tag "paytrack-${service}:scan" "$IMAGE:sha-${GITHUB_SHA}"
+
+            docker push "$IMAGE:sha-${GITHUB_SHA}"
+            docker push "$IMAGE:latest"
+          done
