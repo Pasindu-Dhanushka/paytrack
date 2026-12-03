@@ -1,6 +1,7 @@
+
 services:
   app:
-    image: ghcr.io/pasindu-dhanushka/paytrack-backend:latest
+    image: ${PAYTRACK_BACKEND_IMAGE:-ghcr.io/pasindu-dhanushka/paytrack-backend:latest}
 
   frontend:
-    image: ghcr.io/pasindu-dhanushka/paytrack-frontend:latest
+    image: ${PAYTRACK_FRONTEND_IMAGE:-ghcr.io/pasindu-dhanushka/paytrack-frontend:latest}
